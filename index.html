@@ -1,0 +1,1800 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Три в ряд — Самоцветы</title>
+<style>
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body {
+  background: #050310;
+  color: #e8e3ff;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  user-select: none; -webkit-tap-highlight-color: transparent;
+}
+
+/* ===================== ФОН ===================== */
+#bgCanvas { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+#vignette {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, transparent 35%, rgba(0,0,0,0.65) 100%);
+}
+#lightRays {
+  position: fixed; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    linear-gradient(115deg, transparent 40%, rgba(140,90,255,0.055) 47%, transparent 54%),
+    linear-gradient(115deg, transparent 64%, rgba(80,200,255,0.045) 70%, transparent 77%);
+  animation: rayShift 16s ease-in-out infinite;
+}
+@keyframes rayShift {
+  0%, 100% { transform: translateX(-4%); opacity: 0.9; }
+  50%      { transform: translateX(4%);  opacity: 1; }
+}
+
+/* ===================== ЭКРАНЫ ===================== */
+.screen {
+  position: fixed; inset: 0; z-index: 10;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px; overflow-y: auto;
+}
+.screen.hidden { display: none; }
+
+/* ===================== ГЛАВНОЕ МЕНЮ ===================== */
+.menu-inner {
+  text-align: center;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 12px; margin: auto;
+}
+.menu-title {
+  font-size: clamp(36px, 8vw, 60px);
+  font-weight: 800; margin: 0; letter-spacing: 2px;
+  background: linear-gradient(135deg, #7cff5a 0%, #4dd2ff 50%, #c06bff 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 22px rgba(120, 90, 255, 0.8));
+  animation: titleGlow 3s ease-in-out infinite;
+}
+@keyframes titleGlow {
+  0%, 100% { filter: drop-shadow(0 0 22px rgba(120, 90, 255, 0.8)); }
+  50%      { filter: drop-shadow(0 0 42px rgba(120, 90, 255, 1)); }
+}
+.menu-sub {
+  font-size: clamp(13px, 3vw, 17px); letter-spacing: 6px;
+  text-transform: uppercase; opacity: 0.6; margin: -6px 0 0 0;
+  text-shadow: 0 2px 12px rgba(0,0,0,0.8);
+}
+.menu-coins {
+  font-size: 16px; font-weight: 700; color: #ffd426;
+  text-shadow: 0 0 14px rgba(255, 212, 38, 0.6);
+  padding: 8px 20px;
+  background: rgba(20, 16, 40, 0.6);
+  border: 1px solid rgba(255, 212, 38, 0.3);
+  border-radius: 99px;
+  backdrop-filter: blur(8px);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.menu-gems { display: flex; gap: 12px; margin: 4px 0; }
+.menu-gem { width: 40px; height: 40px; position: relative; animation: float 3s ease-in-out infinite; }
+.menu-gem::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at 35% 30%, var(--light), var(--color) 70%);
+  box-shadow: 0 0 18px var(--glow), 0 0 36px var(--glow);
+  animation: pulseGem 2s ease-in-out infinite;
+}
+.menu-gem:nth-child(1) { animation-delay: 0s; }
+.menu-gem:nth-child(2) { animation-delay: 0.3s; }
+.menu-gem:nth-child(3) { animation-delay: 0.6s; }
+.menu-gem:nth-child(4) { animation-delay: 0.9s; }
+.menu-gem:nth-child(5) { animation-delay: 1.2s; }
+.menu-gem:nth-child(6) { animation-delay: 1.5s; }
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-8px); }
+}
+@keyframes pulseGem {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50%      { transform: scale(1.08); opacity: 0.9; }
+}
+.gem-0::before { border-radius: 50%; }
+.gem-1::before { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.gem-2::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.gem-3::before { border-radius: 22%; }
+.gem-4::before { clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%); }
+.gem-5::before { clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+
+.play-btn {
+  padding: 14px 52px; border-radius: 99px; border: none;
+  background: linear-gradient(135deg, #7cff5a, #4dd2ff);
+  color: #06121a; font-weight: 800; font-size: 19px; letter-spacing: 2px;
+  cursor: pointer;
+  box-shadow: 0 0 30px rgba(77, 210, 255, 0.6), 0 0 60px rgba(124, 255, 90, 0.3);
+  transition: transform 0.15s, box-shadow 0.3s;
+  animation: btnPulse 2s ease-in-out infinite;
+}
+.play-btn:hover { transform: scale(1.05); }
+.play-btn:active { transform: scale(0.96); }
+@keyframes btnPulse {
+  0%, 100% { box-shadow: 0 0 30px rgba(77, 210, 255, 0.6), 0 0 60px rgba(124, 255, 90, 0.3); }
+  50%      { box-shadow: 0 0 40px rgba(77, 210, 255, 0.9), 0 0 80px rgba(124, 255, 90, 0.5); }
+}
+.shop-btn {
+  padding: 11px 38px; border-radius: 99px;
+  border: 1px solid rgba(255, 212, 38, 0.4);
+  background: rgba(40, 30, 70, 0.55);
+  color: #ffd426; font-weight: 700; font-size: 14px; letter-spacing: 1.5px;
+  cursor: pointer;
+  transition: transform 0.15s, background 0.2s, box-shadow 0.2s;
+  backdrop-filter: blur(8px);
+}
+.shop-btn:hover { transform: scale(1.05); background: rgba(60, 45, 100, 0.65); box-shadow: 0 0 20px rgba(255, 212, 38, 0.4); }
+.endless-btn {
+  border-color: rgba(100, 200, 255, 0.5);
+  color: #4dd2ff;
+  background: rgba(20, 40, 70, 0.6);
+}
+.endless-btn:hover:not(.locked) {
+  background: rgba(30, 60, 100, 0.7);
+  box-shadow: 0 0 20px rgba(77, 210, 255, 0.5);
+}
+.endless-btn.locked {
+  opacity: 0.45; cursor: not-allowed;
+  border-color: rgba(255,255,255,0.15);
+  color: rgba(255,255,255,0.55);
+  background: rgba(40, 30, 70, 0.4);
+}
+.endless-btn.locked:hover {
+  transform: none; box-shadow: none;
+  background: rgba(40, 30, 70, 0.4);
+}
+.shake { animation: shake 0.4s ease; }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+.menu-info {
+  font-size: 13px; opacity: 0.55; letter-spacing: 1px;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.9);
+}
+.endless-record {
+  font-size: 13px; color: #4dd2ff; letter-spacing: 0.5px;
+  padding: 5px 14px;
+  background: rgba(20, 40, 70, 0.5);
+  border: 1px solid rgba(77, 210, 255, 0.25);
+  border-radius: 99px;
+  backdrop-filter: blur(6px);
+  text-shadow: 0 0 10px rgba(77, 210, 255, 0.4);
+}
+
+/* ===================== МАГАЗИН ===================== */
+.shop-inner {
+  text-align: center;
+  display: flex; flex-direction: column; align-items: center;
+  width: 100%; max-width: 560px; margin: auto;
+}
+.shop-title {
+  font-size: 26px; margin: 0 0 8px 0; letter-spacing: 1px;
+  background: linear-gradient(135deg, #7cff5a, #4dd2ff);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 16px rgba(100, 180, 255, 0.6));
+}
+.shop-coins {
+  font-size: 16px; font-weight: 700; color: #ffd426;
+  text-shadow: 0 0 14px rgba(255, 212, 38, 0.6);
+  padding: 6px 18px;
+  background: rgba(20, 16, 40, 0.6);
+  border: 1px solid rgba(255, 212, 38, 0.3);
+  border-radius: 99px;
+  backdrop-filter: blur(8px);
+  margin-bottom: 14px;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px; width: 100%; margin-bottom: 14px;
+}
+.skin-card {
+  background: rgba(20, 16, 40, 0.72);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 14px;
+  padding: 12px 10px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+  backdrop-filter: blur(6px);
+}
+.skin-card.selected {
+  border-color: #7cff5a;
+  box-shadow: 0 0 22px rgba(124, 255, 90, 0.45);
+  transform: translateY(-2px);
+}
+.skin-preview {
+  display: flex; flex-wrap: wrap; gap: 5px;
+  justify-content: center;
+  max-width: 92px; min-height: 56px;
+  align-items: center;
+}
+.skin-gem {
+  width: 24px; height: 24px;
+  position: relative;
+  background: radial-gradient(circle at 35% 30%, var(--light), var(--color) 70%);
+  box-shadow: 0 0 10px var(--glow), 0 0 20px var(--glow);
+}
+.skin-gem.gem-0 { border-radius: 50%; }
+.skin-gem.gem-1 { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.skin-gem.gem-2 { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.skin-gem.gem-3 { border-radius: 22%; }
+.skin-gem.gem-4 { clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%); }
+.skin-gem.gem-5 { clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.skin-gem::after {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at 30% 25%, rgba(255,255,255,0.65) 0%, transparent 40%);
+  pointer-events: none;
+}
+.skin-name {
+  font-size: 14px; font-weight: 700; color: #fff;
+  letter-spacing: 0.5px;
+}
+.skin-desc {
+  font-size: 10px; opacity: 0.6; letter-spacing: 0.3px;
+  text-align: center; line-height: 1.3;
+}
+.skin-price {
+  font-size: 11px; opacity: 0.85; letter-spacing: 0.5px;
+  color: #ffd426;
+}
+.skin-btn {
+  margin-top: 2px;
+  padding: 7px 16px; border-radius: 99px; border: none;
+  background: linear-gradient(135deg, #7cff5a, #4dd2ff);
+  color: #06121a; font-weight: 700; font-size: 12px;
+  cursor: pointer; white-space: nowrap;
+  box-shadow: 0 0 12px rgba(77, 210, 255, 0.45);
+  transition: transform 0.12s;
+}
+.skin-btn:hover { transform: scale(1.06); }
+.skin-btn:active { transform: scale(0.95); }
+.skin-btn:disabled {
+  background: rgba(255,255,255,0.1);
+  color: rgba(255,255,255,0.45);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.back-btn {
+  padding: 10px 26px; border-radius: 99px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: rgba(20, 16, 40, 0.65);
+  color: #e8e3ff; font-size: 14px; cursor: pointer;
+  transition: opacity 0.2s, background 0.2s;
+  backdrop-filter: blur(8px);
+}
+.back-btn:hover { background: rgba(40, 30, 70, 0.85); }
+
+/* ===================== ИГРА ===================== */
+#gameScreen { z-index: 5; display: block; padding: 16px; }
+.game-inner {
+  width: min(94vw, 520px); margin: auto;
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+}
+.hud {
+  display: flex; justify-content: space-between; gap: 6px;
+  font-size: 14px; margin-bottom: 8px;
+}
+.hud .box {
+  flex: 1; text-align: center;
+  background: rgba(20, 16, 40, 0.65);
+  border: 1px solid rgba(255,255,255,0.10);
+  border-radius: 12px; padding: 7px 4px;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 18px rgba(0,0,0,0.4);
+}
+.hud .lbl { font-size: 10px; opacity: .55; text-transform: uppercase; letter-spacing: 1px; }
+.hud b { font-size: 16px; color: #fff; display: block; margin-top: 2px; }
+.progress {
+  height: 8px; border-radius: 99px; background: rgba(255,255,255,.08);
+  overflow: hidden; margin-bottom: 10px;
+}
+#bar {
+  height: 100%; width: 0%; border-radius: 99px;
+  background: linear-gradient(90deg, #7cff5a, #4dd2ff, #c06bff);
+  box-shadow: 0 0 14px rgba(124,255,90,.7);
+  transition: width .3s ease;
+}
+.board-wrap { position: relative; }
+canvas#gameCanvas {
+  display: block; width: 100%; height: auto;
+  border-radius: 18px;
+  background: rgba(10, 8, 25, 0.55);
+  box-shadow: 0 0 45px rgba(120,80,255,.25), inset 0 0 60px rgba(0,0,0,.55);
+  touch-action: none; cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+.overlay {
+  position: absolute; inset: 0;
+  background: rgba(8,5,20,.88);
+  backdrop-filter: blur(6px);
+  border-radius: 18px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; text-align: center; padding: 24px;
+  transition: opacity .25s;
+}
+.overlay.hidden { opacity: 0; pointer-events: none; }
+.overlay h2 { margin: 0; font-size: 24px; color: #fff; text-shadow: 0 0 22px rgba(160,120,255,.9); }
+.overlay p { margin: 0; opacity: .85; font-size: 15px; line-height: 1.5; white-space: pre-line; }
+.overlay button {
+  margin-top: 6px; padding: 12px 28px; border-radius: 99px; border: none;
+  background: linear-gradient(135deg, #7cff5a, #4dd2ff);
+  color: #06121a; font-weight: 700; font-size: 15px; cursor: pointer;
+  box-shadow: 0 0 26px rgba(77,210,255,.55);
+  transition: transform .12s;
+}
+.overlay button:active { transform: scale(.95); }
+.hint { font-size: 12px; opacity: .45; margin-top: 10px; text-align: center; text-shadow: 0 2px 8px rgba(0,0,0,0.9); }
+.to-menu-btn {
+  display: block; margin: 8px auto 0;
+  padding: 8px 20px;
+  background: rgba(20, 16, 40, 0.6);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 99px; color: #e8e3ff;
+  opacity: 0.7; font-size: 12px; cursor: pointer;
+  transition: opacity 0.2s, background 0.2s;
+  backdrop-filter: blur(8px);
+}
+.to-menu-btn:hover { opacity: 1; background: rgba(40, 30, 70, 0.8); }
+
+/* ===================== ЗАТЕМНЕНИЕ ===================== */
+#fade {
+  position: fixed; inset: 0; background: #000;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.45s ease; z-index: 999;
+}
+#fade.active { opacity: 1; pointer-events: auto; }
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+<div id="vignette"></div>
+<div id="lightRays"></div>
+
+<!-- ===================== ГЛАВНОЕ МЕНЮ ===================== -->
+<div id="menuScreen" class="screen">
+  <div class="menu-inner">
+    <h1 class="menu-title">Три в ряд</h1>
+    <p class="menu-sub">Самоцветы</p>
+    <div class="menu-coins">монеты <span id="menuCoins">0</span></div>
+    <div class="menu-gems">
+      <div class="menu-gem gem-0" style="--color:#ff3b6b; --light:#ffb0c4; --glow:#ff2e63;"></div>
+      <div class="menu-gem gem-1" style="--color:#28c8ff; --light:#b4efff; --glow:#28c8ff;"></div>
+      <div class="menu-gem gem-2" style="--color:#4dff7a; --light:#c2ffd3; --glow:#4dff7a;"></div>
+      <div class="menu-gem gem-3" style="--color:#ffd426; --light:#fff3a8; --glow:#ffd426;"></div>
+      <div class="menu-gem gem-4" style="--color:#b45cff; --light:#e3c2ff; --glow:#b45cff;"></div>
+      <div class="menu-gem gem-5" style="--color:#ff9b2e; --light:#ffd9a8; --glow:#ff9b2e;"></div>
+    </div>
+    <button id="playBtn" class="play-btn">Играть</button>
+    <button id="shopBtn" class="shop-btn"> МАГАЗИН</button>
+    <button id="endlessBtn" class="shop-btn endless-btn"> Бесконечный</button>
+    <div id="endlessRecord" class="endless-record" style="display:none;">∞ Рекорд: <span id="endlessHS">0</span></div>
+    <div class="menu-info">40 уровней · 5 скинов</div>
+  </div>
+</div>
+
+<!-- ===================== МАГАЗИН ===================== -->
+<div id="shopScreen" class="screen hidden">
+  <div class="shop-inner">
+    <h2 class="shop-title">Магазин скинов</h2>
+    <div class="shop-coins"> <span id="shopCoins">0</span> монет</div>
+    <div id="shopGrid" class="shop-grid"></div>
+    <button id="shopBackBtn" class="back-btn">← Назад в меню</button>
+  </div>
+</div>
+
+<!-- ===================== ИГРА ===================== -->
+<div id="gameScreen" class="screen hidden">
+  <div class="game-inner">
+    <div class="hud">
+      <div class="box"><span class="lbl" id="lblLevel">Уровень</span><b id="uiLevel">1/40</b></div>
+      <div class="box"><span class="lbl">Очки</span><b id="uiScore">0</b></div>
+      <div class="box"><span class="lbl">Цель</span><b id="uiTarget">800</b></div>
+      <div class="box"><span class="lbl">Ходы</span><b id="uiMoves">25</b></div>
+    </div>
+    <div class="progress"><div id="bar"></div></div>
+    <div class="board-wrap">
+      <canvas id="gameCanvas"></canvas>
+      <div id="overlay" class="overlay hidden">
+        <h2 id="ovTitle"></h2>
+        <p id="ovText"></p>
+        <button id="ovBtn"></button>
+      </div>
+    </div>
+    <div class="hint">Соединяйте три и более одинаковых самоцвета в ряд</div>
+    <button id="toMenuBtn" class="to-menu-btn">← В главное меню</button>
+  </div>
+</div>
+
+<div id="fade"></div>
+
+<script>
+/* ===================== БАЗОВЫЕ НАСТРОЙКИ ===================== */
+const COLS = 8, ROWS = 8, CELL = 64;
+const W = COLS * CELL, H = ROWS * CELL;
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+/* ===================== СКИНЫ ===================== */
+const SKINS = {
+  default: {
+    name: 'Классика', price: 0, detail: null,
+    desc: 'Базовые цвета',
+    colors: [
+      { color:'#ff3b6b', light:'#ffb0c4', glow:'#ff2e63' },
+      { color:'#28c8ff', light:'#b4efff', glow:'#28c8ff' },
+      { color:'#4dff7a', light:'#c2ffd3', glow:'#4dff7a' },
+      { color:'#ffd426', light:'#fff3a8', glow:'#ffd426' },
+      { color:'#b45cff', light:'#e3c2ff', glow:'#b45cff' },
+      { color:'#ff9b2e', light:'#ffd9a8', glow:'#ff9b2e' }
+    ]
+  },
+  cosmic: {
+    name: 'Космический', price: 250, detail: 'cosmic',
+    desc: 'Звёздная пыль и туманность внутри',
+    colors: [
+      { color:'#7b5cff', light:'#c8baff', glow:'#7b5cff' },
+      { color:'#00d4ff', light:'#a8f0ff', glow:'#00d4ff' },
+      { color:'#ff3ea5', light:'#ffb3d9', glow:'#ff3ea5' },
+      { color:'#5cffb8', light:'#c2ffe4', glow:'#5cffb8' },
+      { color:'#ffa62b', light:'#ffd9a8', glow:'#ffa62b' },
+      { color:'#ff5c5c', light:'#ffb3b3', glow:'#ff5c5c' }
+    ]
+  },
+  ancient: {
+    name: 'Древний', price: 250, detail: 'ancient',
+    desc: 'Трещины и руны на камне',
+    colors: [
+      { color:'#d4a017', light:'#f5dc8a', glow:'#d4a017' },
+      { color:'#8b6f47', light:'#c9b08f', glow:'#8b6f47' },
+      { color:'#4a7c59', light:'#a8d4b5', glow:'#4a7c59' },
+      { color:'#c85a17', light:'#f0a878', glow:'#c85a17' },
+      { color:'#a04000', light:'#e09070', glow:'#a04000' },
+      { color:'#8b7500', light:'#d4c070', glow:'#8b7500' }
+    ]
+  },
+  summer: {
+    name: 'Летний', price: 250, detail: 'summer',
+    desc: 'Солнечные лучи и тёплое сияние',
+    colors: [
+      { color:'#ff6b35', light:'#ffb896', glow:'#ff6b35' },
+      { color:'#ffd23f', light:'#fff0b3', glow:'#ffd23f' },
+      { color:'#06d6a0', light:'#a8f0d4', glow:'#06d6a0' },
+      { color:'#ef476f', light:'#ffb3c4', glow:'#ef476f' },
+      { color:'#118ab2', light:'#a8d4e8', glow:'#118ab2' },
+      { color:'#ff9f1c', light:'#ffd9a8', glow:'#ff9f1c' }
+    ]
+  },
+  winter: {
+    name: 'Зимний', price: 250, detail: 'winter',
+    desc: 'Снежинки и морозный кристалл',
+    colors: [
+      { color:'#a0e7e5', light:'#d4f5f4', glow:'#a0e7e5' },
+      { color:'#b4f8c8', light:'#e0fce8', glow:'#b4f8c8' },
+      { color:'#4ea8de', light:'#a8d4f0', glow:'#4ea8de' },
+      { color:'#6c63ff', light:'#b3afff', glow:'#6c63ff' },
+      { color:'#a2d2ff', light:'#d4e8ff', glow:'#a2d2ff' },
+      { color:'#cdb4db', light:'#e8dce8', glow:'#cdb4db' }
+    ]
+  },
+  spring: {
+    name: 'Весенний', price: 250, detail: 'spring',
+    desc: 'Лепестки цветов и нежный свет',
+    colors: [
+      { color:'#ff8fab', light:'#ffc4d4', glow:'#ff8fab' },
+      { color:'#a3d977', light:'#d4e8b8', glow:'#a3d977' },
+      { color:'#b392f0', light:'#d9c7f0', glow:'#b392f0' },
+      { color:'#ffd670', light:'#ffebb3', glow:'#ffd670' },
+      { color:'#9ec5ff', light:'#cfe0ff', glow:'#9ec5ff' },
+      { color:'#ff9f68', light:'#ffcfa8', glow:'#ff9f68' }
+    ]
+  }
+};
+
+/* ===================== 40 УРОВНЕЙ ===================== */
+const LEVELS = [];
+for (let i = 0; i < 40; i++) {
+  const types  = i < 15 ? 5 : 6;
+  const moves  = Math.max(20, 25 - Math.floor(i / 8));
+  const target = 800 + Math.floor(i * 70);
+  LEVELS.push({ types, moves, target });
+}
+
+/* ===================== СОХРАНЕНИЕ ===================== */
+function safeGet(key, def) {
+  try { const v = localStorage.getItem(key); return v === null ? def : v; }
+  catch(e) { return def; }
+}
+function safeSet(key, val) {
+  try { localStorage.setItem(key, val); } catch(e) {}
+}
+
+let coins = parseInt(safeGet('gems3r_coins', '0'), 10) || 0;
+let ownedSkins = (() => {
+  try { return JSON.parse(safeGet('gems3r_owned', '["default"]')); }
+  catch(e) { return ['default']; }
+})();
+let selectedSkin = safeGet('gems3r_selected', 'default');
+if (!SKINS[selectedSkin]) selectedSkin = 'default';
+if (!ownedSkins.includes('default')) ownedSkins.push('default');
+
+let completedLevels = (() => {
+  try { return new Set(JSON.parse(safeGet('gems3r_completed', '[]'))); }
+  catch(e) { return new Set(); }
+})();
+let currentLevel = parseInt(safeGet('gems3r_current', '0'), 10) || 0;
+currentLevel = Math.max(0, Math.min(currentLevel, LEVELS.length - 1));
+
+let endlessHighScore = parseInt(safeGet('gems3r_endless_hs', '0'), 10) || 0;
+
+function saveState() {
+  safeSet('gems3r_coins', String(coins));
+  safeSet('gems3r_owned', JSON.stringify(ownedSkins));
+  safeSet('gems3r_selected', selectedSkin);
+  safeSet('gems3r_completed', JSON.stringify([...completedLevels]));
+  safeSet('gems3r_current', String(currentLevel));
+  safeSet('gems3r_endless_hs', String(endlessHighScore));
+}
+
+function isEndlessUnlocked() {
+  return completedLevels.size >= LEVELS.length;
+}
+
+let GEM_TYPES = SKINS[selectedSkin].colors;
+
+/* ===================== ФОНОВЫЙ КАНВАС ===================== */
+const bgCanvas = document.getElementById('bgCanvas');
+const bgCtx = bgCanvas.getContext('2d');
+let bgW = 0, bgH = 0;
+const stars = [], particles = [], shootingStars = [];
+const sideCrystals = [], galaxies = [], constellations = [], auroraPillars = [];
+const nebulas = [
+  { x: 0.15, y: 0.22, r: 0.55, color: [130, 70, 230], speed: 0.00006, phase: 0.0 },
+  { x: 0.85, y: 0.18, r: 0.50, color: [50, 180, 240], speed: 0.00009, phase: 1.7 },
+  { x: 0.50, y: 0.78, r: 0.60, color: [200, 60, 170], speed: 0.00007, phase: 3.2 },
+  { x: 0.72, y: 0.55, r: 0.45, color: [70, 220, 170], speed: 0.00010, phase: 4.8 },
+  { x: 0.25, y: 0.65, r: 0.40, color: [240, 120, 60], speed: 0.00008, phase: 2.4 }
+];
+
+function resizeBg() {
+  bgW = window.innerWidth; bgH = window.innerHeight;
+  bgCanvas.width = bgW * DPR; bgCanvas.height = bgH * DPR;
+  bgCanvas.style.width = bgW + 'px'; bgCanvas.style.height = bgH + 'px';
+  bgCtx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  initBgElements();
+}
+
+function initBgElements() {
+  stars.length = 0;
+  const starCount = Math.min(320, Math.floor((bgW * bgH) / 3600));
+  for (let i = 0; i < starCount; i++) {
+    stars.push({
+      x: Math.random() * bgW, y: Math.random() * bgH,
+      r: Math.random() * 1.4 + 0.25,
+      twinkle: Math.random() * Math.PI * 2,
+      speed: Math.random() * 0.002 + 0.0008,
+      hue: Math.random() < 0.25 ? Math.random() * 360 : null,
+      bright: Math.random() < 0.15
+    });
+  }
+  particles.length = 0;
+  for (let i = 0; i < 30; i++) {
+    particles.push({
+      x: Math.random() * bgW, y: Math.random() * bgH,
+      vx: (Math.random() - 0.5) * 0.015,
+      vy: -Math.random() * 0.02 - 0.004,
+      r: Math.random() * 2 + 0.6,
+      alpha: Math.random() * 0.35 + 0.12,
+      hue: Math.random() * 360
+    });
+  }
+  galaxies.length = 0;
+  [
+    { x: 0.06, y: 0.18, side:'left',  size: 0.13, rot: -0.4, hue: 265 },
+    { x: 0.94, y: 0.24, side:'right', size: 0.10, rot:  0.6, hue: 200 },
+    { x: 0.05, y: 0.78, side:'left',  size: 0.11, rot:  0.3, hue: 320 },
+    { x: 0.96, y: 0.80, side:'right', size: 0.09, rot: -0.5, hue: 175 }
+  ].forEach(g => galaxies.push({
+    baseX: g.x, baseY: g.y, size: g.size, rot: g.rot, hue: g.hue,
+    phase: Math.random() * Math.PI * 2,
+    speed: 0.00006 + Math.random() * 0.00004
+  }));
+  constellations.length = 0;
+  [
+    { side:'left',  count: 4, topY: 0.30, botY: 0.62, hue: 210 },
+    { side:'right', count: 4, topY: 0.35, botY: 0.68, hue: 280 },
+    { side:'left',  count: 3, topY: 0.68, botY: 0.92, hue: 340 },
+    { side:'right', count: 3, topY: 0.08, botY: 0.30, hue: 180 }
+  ].forEach(cs => {
+    const nodes = [];
+    for (let i = 0; i < cs.count; i++) {
+      const t = i / (cs.count - 1);
+      const y = (cs.topY + (cs.botY - cs.topY) * t) * bgH;
+      const baseX = cs.side === 'left'
+        ? 0.035 + Math.random() * 0.075
+        : 0.89 + Math.random() * 0.075;
+      nodes.push({
+        x: baseX * bgW + (Math.random() - 0.5) * 40,
+        y: y + (Math.random() - 0.5) * 30,
+        pulse: Math.random() * Math.PI * 2
+      });
+    }
+    constellations.push({ nodes, hue: cs.hue, side: cs.side });
+  });
+  sideCrystals.length = 0;
+  [
+    { side:'left',  y: 0.15, size: 1.0,  hue: 265, phase: 0.0 },
+    { side:'right', y: 0.22, size: 0.8,  hue: 200, phase: 1.2 },
+    { side:'left',  y: 0.52, size: 0.7,  hue: 320, phase: 2.4 },
+    { side:'right', y: 0.60, size: 0.9,  hue: 175, phase: 3.6 },
+    { side:'left',  y: 0.85, size: 0.85, hue: 30,  phase: 4.8 },
+    { side:'right', y: 0.88, size: 0.75, hue: 260, phase: 5.8 }
+  ].forEach(c => sideCrystals.push({
+    side: c.side, y: c.y, size: c.size, hue: c.hue, phase: c.phase,
+    driftX: 0.02 + Math.random() * 0.02,
+    driftY: 0.008 + Math.random() * 0.01
+  }));
+  auroraPillars.length = 0;
+  [
+    { side:'left',  x: 0.00, y: 0.10, w: 0.10, h: 0.65, hue: 265 },
+    { side:'left',  x: 0.00, y: 0.55, w: 0.08, h: 0.45, hue: 320 },
+    { side:'right', x: 0.90, y: 0.15, w: 0.10, h: 0.60, hue: 200 },
+    { side:'right', x: 0.92, y: 0.55, w: 0.08, h: 0.45, hue: 175 }
+  ].forEach(p => auroraPillars.push({
+    x: p.x, y: p.y, w: p.w, h: p.h, hue: p.hue,
+    phase: Math.random() * Math.PI * 2,
+    speed: 0.0004 + Math.random() * 0.0003
+  }));
+}
+
+let bgLastT = 0;
+function renderBg(now) {
+  const dt = Math.min(now - bgLastT, 60);
+  bgLastT = now;
+  const dtf = dt / 16.67;
+  const t = now, w = bgW, h = bgH;
+
+  const base = bgCtx.createRadialGradient(w * 0.5, 0, 0, w * 0.5, h * 0.6, Math.max(w, h) * 1.1);
+  base.addColorStop(0,    '#1c1238');
+  base.addColorStop(0.35, '#100c24');
+  base.addColorStop(0.70, '#070515');
+  base.addColorStop(1,    '#020108');
+  bgCtx.fillStyle = base;
+  bgCtx.fillRect(0, 0, w, h);
+
+  bgCtx.globalCompositeOperation = 'screen';
+  for (const n of nebulas) {
+    const dx = Math.sin(t * n.speed + n.phase) * 0.04;
+    const dy = Math.cos(t * n.speed * 0.8 + n.phase) * 0.03;
+    const cx = (n.x + dx) * w, cy = (n.y + dy) * h;
+    const radius = n.r * Math.max(w, h);
+    const grad = bgCtx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+    const [r, g, b] = n.color;
+    grad.addColorStop(0,   `rgba(${r},${g},${b},0.30)`);
+    grad.addColorStop(0.3, `rgba(${r},${g},${b},0.13)`);
+    grad.addColorStop(0.6, `rgba(${r},${g},${b},0.04)`);
+    grad.addColorStop(1,   `rgba(${r},${g},${b},0)`);
+    bgCtx.fillStyle = grad;
+    bgCtx.fillRect(0, 0, w, h);
+  }
+  bgCtx.globalCompositeOperation = 'source-over';
+
+  for (const p of auroraPillars) {
+    const pulse = 0.55 + 0.45 * Math.sin(t * p.speed + p.phase);
+    const px = p.x * w, py = p.y * h, pw = p.w * w, ph = p.h * h;
+    const grad = bgCtx.createLinearGradient(px, py, px, py + ph);
+    grad.addColorStop(0,    `hsla(${p.hue}, 80%, 60%, 0)`);
+    grad.addColorStop(0.30, `hsla(${p.hue}, 80%, 60%, ${0.10 * pulse})`);
+    grad.addColorStop(0.55, `hsla(${p.hue}, 80%, 60%, ${0.14 * pulse})`);
+    grad.addColorStop(0.80, `hsla(${p.hue}, 80%, 60%, ${0.08 * pulse})`);
+    grad.addColorStop(1,    `hsla(${p.hue}, 80%, 60%, 0)`);
+    bgCtx.fillStyle = grad;
+    bgCtx.fillRect(px, py, pw, ph);
+  }
+
+  for (const g of galaxies) {
+    const drift = Math.sin(t * g.speed + g.phase) * 6;
+    const cx = g.baseX * w + drift;
+    const cy = g.baseY * h + Math.cos(t * g.speed * 0.7 + g.phase) * 4;
+    const R = g.size * Math.max(w, h);
+    const rot = g.rot + Math.sin(t * g.speed * 2 + g.phase) * 0.15;
+    bgCtx.save();
+    bgCtx.translate(cx, cy); bgCtx.rotate(rot);
+    const halo = bgCtx.createRadialGradient(0, 0, 0, 0, 0, R * 1.4);
+    halo.addColorStop(0,   `hsla(${g.hue}, 85%, 70%, 0.18)`);
+    halo.addColorStop(0.5, `hsla(${g.hue}, 85%, 60%, 0.06)`);
+    halo.addColorStop(1,   `hsla(${g.hue}, 85%, 55%, 0)`);
+    bgCtx.fillStyle = halo;
+    bgCtx.beginPath(); bgCtx.arc(0, 0, R * 1.4, 0, Math.PI * 2); bgCtx.fill();
+    for (let arm = 0; arm < 2; arm++) {
+      const dir = arm === 0 ? 1 : -1;
+      bgCtx.beginPath();
+      for (let i = 0; i <= 60; i++) {
+        const a = i / 60 * Math.PI * 2.4;
+        const rr = R * (0.1 + i / 60 * 0.9);
+        const x = Math.cos(a + arm * Math.PI) * rr * dir;
+        const y = Math.sin(a + arm * Math.PI) * rr * 0.55 * dir;
+        if (i === 0) bgCtx.moveTo(x, y); else bgCtx.lineTo(x, y);
+      }
+      bgCtx.strokeStyle = `hsla(${g.hue}, 85%, 75%, 0.16)`;
+      bgCtx.lineWidth = 3;
+      bgCtx.shadowColor = `hsla(${g.hue}, 90%, 70%, 0.5)`;
+      bgCtx.shadowBlur = 8;
+      bgCtx.stroke();
+    }
+    bgCtx.shadowBlur = 0;
+    const core = bgCtx.createRadialGradient(0, 0, 0, 0, 0, R * 0.35);
+    core.addColorStop(0,   `hsla(${g.hue}, 90%, 85%, 0.75)`);
+    core.addColorStop(0.5, `hsla(${g.hue}, 90%, 70%, 0.35)`);
+    core.addColorStop(1,   `hsla(${g.hue}, 90%, 60%, 0)`);
+    bgCtx.fillStyle = core;
+    bgCtx.beginPath(); bgCtx.arc(0, 0, R * 0.35, 0, Math.PI * 2); bgCtx.fill();
+    bgCtx.restore();
+  }
+
+  for (const c of constellations) {
+    if (c.nodes.length > 1) {
+      bgCtx.beginPath();
+      for (let i = 0; i < c.nodes.length; i++) {
+        const n = c.nodes[i];
+        if (i === 0) bgCtx.moveTo(n.x, n.y);
+        else {
+          const prev = c.nodes[i - 1];
+          bgCtx.quadraticCurveTo((prev.x + n.x) / 2, (prev.y + n.y) / 2, n.x, n.y);
+        }
+      }
+      bgCtx.strokeStyle = `hsla(${c.hue}, 70%, 75%, 0.12)`;
+      bgCtx.lineWidth = 1;
+      bgCtx.stroke();
+    }
+    for (const n of c.nodes) {
+      const pulse = 0.55 + 0.45 * Math.sin(t * 0.002 + n.pulse);
+      const grd = bgCtx.createRadialGradient(n.x, n.y, 0, n.x, n.y, 10);
+      grd.addColorStop(0, `hsla(${c.hue}, 90%, 85%, ${0.55 * pulse})`);
+      grd.addColorStop(0.5, `hsla(${c.hue}, 90%, 75%, ${0.18 * pulse})`);
+      grd.addColorStop(1, `hsla(${c.hue}, 90%, 70%, 0)`);
+      bgCtx.fillStyle = grd;
+      bgCtx.beginPath(); bgCtx.arc(n.x, n.y, 10, 0, Math.PI * 2); bgCtx.fill();
+      bgCtx.beginPath(); bgCtx.arc(n.x, n.y, 1.6, 0, Math.PI * 2);
+      bgCtx.fillStyle = `hsla(${c.hue}, 95%, 90%, ${0.9 * pulse})`;
+      bgCtx.fill();
+    }
+  }
+
+  for (const c of sideCrystals) {
+    const drift = Math.sin(t * 0.0008 + c.phase) * 8;
+    const bob = Math.cos(t * 0.0012 + c.phase) * 6;
+    const baseX = c.side === 'left'
+      ? (0.05 + Math.sin(t * 0.0005 + c.phase) * c.driftX) * w + drift
+      : (0.93 - Math.sin(t * 0.0005 + c.phase) * c.driftX) * w + drift;
+    const cy = c.y * h + bob;
+    const size = 5 * c.size + Math.sin(t * 0.002 + c.phase) * 1.4 * c.size;
+    const pulse = 0.6 + 0.4 * Math.sin(t * 0.0015 + c.phase);
+    bgCtx.save();
+    bgCtx.translate(baseX, cy);
+    bgCtx.rotate(t * 0.0004 + c.phase);
+    bgCtx.shadowColor = `hsla(${c.hue}, 90%, 70%, ${pulse})`;
+    bgCtx.shadowBlur = 18;
+    const grd = bgCtx.createRadialGradient(-size * 0.3, -size * 0.3, 0, 0, 0, size * 1.4);
+    grd.addColorStop(0,   `hsla(${c.hue}, 95%, 85%, ${pulse})`);
+    grd.addColorStop(0.5, `hsla(${c.hue}, 90%, 65%, ${pulse * 0.75})`);
+    grd.addColorStop(1,   `hsla(${c.hue}, 85%, 50%, ${pulse * 0.4})`);
+    bgCtx.fillStyle = grd;
+    bgCtx.beginPath();
+    bgCtx.moveTo(0, -size * 1.3);
+    bgCtx.lineTo(size * 0.85, 0);
+    bgCtx.lineTo(0, size * 1.3);
+    bgCtx.lineTo(-size * 0.85, 0);
+    bgCtx.closePath();
+    bgCtx.fill();
+    bgCtx.shadowBlur = 0;
+    bgCtx.strokeStyle = `hsla(${c.hue}, 100%, 90%, ${pulse * 0.55})`;
+    bgCtx.lineWidth = 0.8;
+    bgCtx.beginPath();
+    bgCtx.moveTo(0, -size * 1.3);
+    bgCtx.lineTo(0, size * 1.3);
+    bgCtx.stroke();
+    bgCtx.restore();
+  }
+
+  for (const s of stars) {
+    const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * s.speed * 6 + s.twinkle));
+    if (s.bright) {
+      bgCtx.beginPath(); bgCtx.arc(s.x, s.y, s.r * 4, 0, Math.PI * 2);
+      bgCtx.fillStyle = s.hue !== null
+        ? `hsla(${s.hue}, 80%, 70%, ${tw * 0.13})`
+        : `rgba(180, 210, 255, ${tw * 0.10})`;
+      bgCtx.fill();
+    }
+    bgCtx.beginPath(); bgCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    bgCtx.fillStyle = s.hue !== null
+      ? `hsla(${s.hue}, 85%, 75%, ${tw})`
+      : `rgba(255, 255, 255, ${tw})`;
+    bgCtx.fill();
+  }
+
+  for (const p of particles) {
+    p.x += p.vx * dtf; p.y += p.vy * dtf;
+    if (p.y < -20) { p.y = h + 20; p.x = Math.random() * w; }
+    if (p.x < -20) p.x = w + 20;
+    if (p.x > w + 20) p.x = -20;
+    const grad = bgCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4);
+    grad.addColorStop(0,   `hsla(${p.hue}, 90%, 70%, ${p.alpha})`);
+    grad.addColorStop(0.5, `hsla(${p.hue}, 90%, 65%, ${p.alpha * 0.28})`);
+    grad.addColorStop(1,   `hsla(${p.hue}, 90%, 60%, 0)`);
+    bgCtx.fillStyle = grad;
+    bgCtx.beginPath(); bgCtx.arc(p.x, p.y, p.r * 4, 0, Math.PI * 2); bgCtx.fill();
+  }
+
+  if (Math.random() < 0.004 * dtf) {
+    shootingStars.push({
+      x: Math.random() * w * 0.7,
+      y: Math.random() * h * 0.35,
+      vx: (5 + Math.random() * 4),
+      vy: (2.5 + Math.random() * 2.5),
+      life: 1, len: 70 + Math.random() * 50
+    });
+  }
+  for (let i = shootingStars.length - 1; i >= 0; i--) {
+    const ss = shootingStars[i];
+    ss.x += ss.vx * dtf; ss.y += ss.vy * dtf; ss.life -= 0.014 * dtf;
+    if (ss.life <= 0 || ss.x > w + 120 || ss.y > h + 120) {
+      shootingStars.splice(i, 1); continue;
+    }
+    const tailX = ss.x - ss.vx * (ss.len / 8);
+    const tailY = ss.y - ss.vy * (ss.len / 8);
+    const grad = bgCtx.createLinearGradient(tailX, tailY, ss.x, ss.y);
+    grad.addColorStop(0,   'rgba(255,255,255,0)');
+    grad.addColorStop(0.7, `rgba(180,220,255,${ss.life * 0.55})`);
+    grad.addColorStop(1,   `rgba(255,255,255,${ss.life})`);
+    bgCtx.strokeStyle = grad;
+    bgCtx.lineWidth = 2.5; bgCtx.lineCap = 'round';
+    bgCtx.shadowColor = 'rgba(150,200,255,0.9)'; bgCtx.shadowBlur = 14;
+    bgCtx.beginPath(); bgCtx.moveTo(tailX, tailY); bgCtx.lineTo(ss.x, ss.y);
+    bgCtx.stroke(); bgCtx.shadowBlur = 0;
+  }
+}
+
+function bgLoop(now) { renderBg(now); requestAnimationFrame(bgLoop); }
+window.addEventListener('resize', resizeBg);
+resizeBg();
+requestAnimationFrame(bgLoop);
+
+/* ===================== ИГРОВОЙ КАНВАС ===================== */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = W * DPR; canvas.height = H * DPR;
+ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+/* ===================== СОСТОЯНИЕ ИГРЫ ===================== */
+let grid = [];
+let NUM_TYPES = 5;
+let selected = null;
+let busy = false;
+let playing = false;
+let score = 0, moves = 0, target = 0, levelIdx = 0;
+
+/* Бесконечный режим */
+let endlessMode = false;
+let endlessRound = 1;
+
+/* ===================== УТИЛИТЫ ===================== */
+const easeOutQuad  = t => 1 - (1 - t) * (1 - t);
+const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
+
+function anim(dur, fn){
+  return new Promise(resolve => {
+    const t0 = performance.now();
+    function frame(now){
+      const p = Math.min(1, (now - t0) / dur);
+      fn(p);
+      if (p < 1) requestAnimationFrame(frame);
+      else resolve();
+    }
+    requestAnimationFrame(frame);
+  });
+}
+function roundRectPath(x, y, w, h, r){
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function roundRect(x, y, w, h, r){
+  ctx.beginPath(); roundRectPath(x, y, w, h, r);
+}
+
+/* ===================== ФОРМЫ САМОЦВЕТОВ ===================== */
+function shapePath(type, r){
+  ctx.beginPath();
+  if (type === 0){ ctx.arc(0, 0, r, 0, Math.PI * 2); }
+  else if (type === 1){
+    ctx.moveTo(0, -r * 1.08); ctx.lineTo(r * 0.82, 0);
+    ctx.lineTo(0, r * 1.08); ctx.lineTo(-r * 0.82, 0); ctx.closePath();
+  } else if (type === 2){
+    ctx.moveTo(0, -r * 1.12); ctx.lineTo(r * 1.02, r * 0.80);
+    ctx.lineTo(-r * 1.02, r * 0.80); ctx.closePath();
+  } else if (type === 3){
+    const s = r * 0.86;
+    roundRectPath(-s, -s, s * 2, s * 2, r * 0.30);
+  } else if (type === 4){
+    for (let i = 0; i < 6; i++){
+      const a = Math.PI / 6 + i * Math.PI / 3;
+      const x = Math.cos(a) * r, y = Math.sin(a) * r;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.closePath();
+  } else {
+    for (let i = 0; i < 10; i++){
+      const a = -Math.PI / 2 + i * Math.PI / 5;
+      const rr = (i % 2 === 0) ? r * 1.15 : r * 0.5;
+      const x = Math.cos(a) * rr, y = Math.sin(a) * rr;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.closePath();
+  }
+}
+
+/* ===================== ДЕТАЛИ СКИНОВ ===================== */
+let frameNow = 0;
+
+function drawSkinDetail(type, r, skinDetail){
+  if (!skinDetail) return;
+
+  if (skinDetail === 'cosmic') {
+    /* Звёздная пыль и туманность */
+    for (let i = 0; i < 7; i++){
+      const seed = type * 17 + i * 31;
+      const angle = (seed % 360) * Math.PI / 180;
+      const dist = r * (0.15 + 0.55 * ((seed * 13) % 100) / 100);
+      const x = Math.cos(angle) * dist;
+      const y = Math.sin(angle) * dist;
+      const tw = 0.5 + 0.5 * Math.sin(frameNow / 700 + seed);
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.05 * tw + 0.4, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${0.65 * tw})`;
+      ctx.fill();
+    }
+    /* Туманность в центре */
+    const cg = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.65);
+    cg.addColorStop(0, 'rgba(200,180,255,0.35)');
+    cg.addColorStop(0.5, 'rgba(140,100,220,0.15)');
+    cg.addColorStop(1, 'rgba(100,60,180,0)');
+    ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.65, 0, Math.PI * 2); ctx.fill();
+    /* Маленькая спираль */
+    ctx.strokeStyle = 'rgba(180,150,255,0.35)';
+    ctx.lineWidth = r * 0.04;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    for (let i = 0; i <= 40; i++){
+      const a = i / 40 * Math.PI * 2.2;
+      const rr = r * 0.1 + i / 40 * r * 0.35;
+      const x = Math.cos(a) * rr, y = Math.sin(a) * rr * 0.7;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  else if (skinDetail === 'ancient') {
+    /* Трещины */
+    const cracks = [
+      [-0.6, -0.3, -0.15, 0.05, 0.25, 0.2, 0.55, 0.5],
+      [0.3, -0.5, 0.15, -0.15, 0.4, 0.15, 0.65, 0.3],
+      [-0.45, 0.35, -0.2, 0.2, 0.1, 0.4, 0.3, 0.6]
+    ];
+    ctx.strokeStyle = 'rgba(25,12,4,0.45)';
+    ctx.lineWidth = r * 0.045;
+    ctx.lineCap = 'round';
+    for (const c of cracks){
+      ctx.beginPath();
+      ctx.moveTo(c[0] * r, c[1] * r);
+      for (let i = 2; i < c.length; i += 2) ctx.lineTo(c[i] * r, c[i+1] * r);
+      ctx.stroke();
+    }
+    /* Руноподобный знак */
+    ctx.strokeStyle = 'rgba(255,220,120,0.6)';
+    ctx.lineWidth = r * 0.05;
+    ctx.lineCap = 'round';
+    const rune = (type * 7 + 3) % 4;
+    if (rune === 0){
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.15, -r * 0.25); ctx.lineTo(-r * 0.15, r * 0.25);
+      ctx.moveTo(-r * 0.15, -r * 0.05); ctx.lineTo(r * 0.15, -r * 0.05);
+      ctx.stroke();
+    } else if (rune === 1){
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.3); ctx.lineTo(-r * 0.2, r * 0.2);
+      ctx.lineTo(r * 0.2, r * 0.2); ctx.closePath(); ctx.stroke();
+    } else if (rune === 2){
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.2, -r * 0.2); ctx.lineTo(r * 0.2, r * 0.2);
+      ctx.moveTo(r * 0.2, -r * 0.2); ctx.lineTo(-r * 0.2, r * 0.2);
+      ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(0, 0, r * 0.15, 0, Math.PI * 2); ctx.stroke();
+    }
+    /* Потертости у краёв */
+    ctx.fillStyle = 'rgba(30,15,5,0.25)';
+    ctx.beginPath(); ctx.arc(-r * 0.5, r * 0.35, r * 0.15, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(r * 0.4, -r * 0.3, r * 0.1, 0, Math.PI * 2); ctx.fill();
+  }
+  else if (skinDetail === 'summer') {
+    /* Солнечные лучи */
+    ctx.strokeStyle = 'rgba(255,240,180,0.55)';
+    ctx.lineWidth = r * 0.06;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 8; i++){
+      const a = i * Math.PI / 4 + Math.PI / 8 + type * 0.2;
+      const inner = r * 0.28;
+      const outer = r * 0.78;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * inner, Math.sin(a) * inner);
+      ctx.lineTo(Math.cos(a) * outer, Math.sin(a) * outer);
+      ctx.stroke();
+    }
+    /* Яркое солнце в центре */
+    const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.42);
+    sg.addColorStop(0,   'rgba(255,255,200,0.95)');
+    sg.addColorStop(0.5, 'rgba(255,220,100,0.55)');
+    sg.addColorStop(1,   'rgba(255,200,80,0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.42, 0, Math.PI * 2); ctx.fill();
+    /* Блик */
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.beginPath(); ctx.arc(-r * 0.15, -r * 0.2, r * 0.1, 0, Math.PI * 2); ctx.fill();
+  }
+  else if (skinDetail === 'winter') {
+    /* Снежинка */
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = r * 0.05;
+    ctx.lineCap = 'round';
+    const rot = type * 0.3;
+    for (let i = 0; i < 6; i++){
+      const a = i * Math.PI / 3 + rot;
+      const ex = Math.cos(a) * r * 0.7;
+      const ey = Math.sin(a) * r * 0.7;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(ex, ey);
+      /* Веточки */
+      const midX = Math.cos(a) * r * 0.42;
+      const midY = Math.sin(a) * r * 0.42;
+      const bl = r * 0.2;
+      const ba = 0.7;
+      ctx.moveTo(midX, midY);
+      ctx.lineTo(midX + Math.cos(a + ba) * bl, midY + Math.sin(a + ba) * bl);
+      ctx.moveTo(midX, midY);
+      ctx.lineTo(midX + Math.cos(a - ba) * bl, midY + Math.sin(a - ba) * bl);
+      ctx.stroke();
+    }
+    /* Морозный блик */
+    const wg = ctx.createRadialGradient(-r * 0.25, -r * 0.25, 0, 0, 0, r * 0.55);
+    wg.addColorStop(0, 'rgba(255,255,255,0.6)');
+    wg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = wg;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.55, 0, Math.PI * 2); ctx.fill();
+    /* Ледяная грань */
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+    ctx.lineWidth = r * 0.03;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.5, -r * 0.5);
+    ctx.lineTo(-r * 0.2, -r * 0.7);
+    ctx.stroke();
+  }
+  else if (skinDetail === 'spring') {
+    /* Лепестки */
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    for (let i = 0; i < 5; i++){
+      const a = i * Math.PI * 2 / 5 + type * 0.4;
+      const px = Math.cos(a) * r * 0.38;
+      const py = Math.sin(a) * r * 0.38;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(a);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 0.24, r * 0.11, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    /* Тёплый центр */
+    const cg = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 0.38);
+    cg.addColorStop(0, 'rgba(255,255,180,0.75)');
+    cg.addColorStop(1, 'rgba(255,220,150,0)');
+    ctx.fillStyle = cg;
+    ctx.beginPath(); ctx.arc(0, 0, r * 0.38, 0, Math.PI * 2); ctx.fill();
+    /* Маленькие искорки */
+    for (let i = 0; i < 3; i++){
+      const a = i * 2.1 + type;
+      const px = Math.cos(a) * r * 0.5;
+      const py = Math.sin(a) * r * 0.5;
+      ctx.beginPath();
+      ctx.arc(px, py, r * 0.06, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      ctx.fill();
+    }
+  }
+}
+
+/* ===================== РИСОВАНИЕ САМОЦВЕТА ===================== */
+function drawGem(cx, cy, r, type, scale, alpha){
+  if (alpha <= 0.01 || scale <= 0.01) return;
+  const g = GEM_TYPES[type];
+  if (!g) return;
+  const skin = SKINS[selectedSkin];
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+
+  /* Базовая форма */
+  ctx.shadowColor = g.glow;
+  ctx.shadowBlur = 16;
+  shapePath(type, r);
+  const grd = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.05, 0, 0, r * 1.3);
+  grd.addColorStop(0, g.light);
+  grd.addColorStop(0.55, g.color);
+  grd.addColorStop(1, g.color);
+  ctx.fillStyle = grd;
+  ctx.fill();
+
+  ctx.shadowBlur = 28;
+  ctx.fill();
+
+  /* Контур */
+  ctx.shadowBlur = 0;
+  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+  ctx.stroke();
+
+  /* Блик */
+  ctx.beginPath();
+  ctx.ellipse(-r * 0.30, -r * 0.38, r * 0.25, r * 0.14, -0.7, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.65)';
+  ctx.fill();
+
+  /* Детали скина (внутри формы) */
+  if (skin.detail && scale > 0.4) {
+    ctx.save();
+    shapePath(type, r);
+    ctx.clip();
+    drawSkinDetail(type, r, skin.detail);
+    ctx.restore();
+  }
+
+  ctx.restore();
+}
+
+/* ===================== ЛОГИКА ПОЛЯ ===================== */
+function randType(){ return Math.floor(Math.random() * NUM_TYPES); }
+
+function fillBoard(){
+  grid = [];
+  for (let r = 0; r < ROWS; r++){
+    grid[r] = [];
+    for (let c = 0; c < COLS; c++){
+      let t, guard = 0;
+      do {
+        t = randType(); guard++;
+      } while (guard < 100 && (
+        (c >= 2 && grid[r][c-1].type === t && grid[r][c-2].type === t) ||
+        (r >= 2 && grid[r-1][c].type === t && grid[r-2][c].type === t)
+      ));
+      grid[r][c] = { type:t, ox:0, oy:0, scale:1, alpha:1 };
+    }
+  }
+}
+
+function forEachGem(fn){
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++)
+      if (grid[r][c]) fn(grid[r][c], r, c);
+}
+
+function findMatches(){
+  const marked = new Set();
+  for (let r = 0; r < ROWS; r++){
+    let run = 1;
+    for (let c = 1; c <= COLS; c++){
+      const same = c < COLS && grid[r][c] && grid[r][c-1] &&
+                   grid[r][c].type === grid[r][c-1].type;
+      if (same) run++;
+      else {
+        if (run >= 3) for (let k = c - run; k < c; k++) marked.add(r + ',' + k);
+        run = 1;
+      }
+    }
+  }
+  for (let c = 0; c < COLS; c++){
+    let run = 1;
+    for (let r = 1; r <= ROWS; r++){
+      const same = r < ROWS && grid[r][c] && grid[r-1][c] &&
+                   grid[r][c].type === grid[r-1][c].type;
+      if (same) run++;
+      else {
+        if (run >= 3) for (let k = r - run; k < r; k++) marked.add(k + ',' + c);
+        run = 1;
+      }
+    }
+  }
+  return marked;
+}
+
+function swapTypes(r1, c1, r2, c2){
+  const t = grid[r1][c1].type;
+  grid[r1][c1].type = grid[r2][c2].type;
+  grid[r2][c2].type = t;
+}
+
+function hasMove(){
+  for (let r = 0; r < ROWS; r++){
+    for (let c = 0; c < COLS; c++){
+      if (c + 1 < COLS){
+        swapTypes(r, c, r, c + 1);
+        const m = findMatches();
+        swapTypes(r, c, r, c + 1);
+        if (m.size) return true;
+      }
+      if (r + 1 < ROWS){
+        swapTypes(r, c, r + 1, c);
+        const m = findMatches();
+        swapTypes(r, c, r + 1, c);
+        if (m.size) return true;
+      }
+    }
+  }
+  return false;
+}
+
+async function applyGravity(){
+  const moving = [];
+  let maxDist = 0;
+  for (let c = 0; c < COLS; c++){
+    let writeRow = ROWS - 1;
+    for (let r = ROWS - 1; r >= 0; r--){
+      if (grid[r][c]){
+        if (writeRow !== r){
+          const g = grid[r][c];
+          grid[writeRow][c] = g;
+          grid[r][c] = null;
+          g.oy = r - writeRow;
+          g.startOy = g.oy;
+          maxDist = Math.max(maxDist, Math.abs(g.oy));
+          moving.push(g);
+        }
+        writeRow--;
+      }
+    }
+    for (let r = writeRow; r >= 0; r--){
+      const g = { type:randType(), ox:0, oy:0, scale:1, alpha:1 };
+      g.oy = -(writeRow + 1 - r);
+      g.startOy = g.oy;
+      maxDist = Math.max(maxDist, Math.abs(g.oy));
+      grid[r][c] = g;
+      moving.push(g);
+    }
+  }
+  if (!moving.length) return;
+  const dur = Math.min(560, 110 + maxDist * 55);
+  await anim(dur, p => {
+    const e = easeOutCubic(p);
+    for (const g of moving) g.oy = g.startOy * (1 - e);
+  });
+  for (const g of moving) g.oy = 0;
+}
+
+async function resolveBoard(){
+  let combo = 0;
+  while (true){
+    const matches = findMatches();
+    if (matches.size === 0) break;
+    combo++;
+    score += matches.size * 10 * combo;
+    updateHUD();
+    const popped = [];
+    matches.forEach(k => {
+      const [r, c] = k.split(',').map(Number);
+      if (grid[r][c]) popped.push(grid[r][c]);
+    });
+    await anim(190, p => {
+      const e = easeOutQuad(p);
+      for (const g of popped){ g.scale = 1 - e; g.alpha = 1 - e; }
+    });
+    matches.forEach(k => {
+      const [r, c] = k.split(',').map(Number);
+      grid[r][c] = null;
+    });
+    await applyGravity();
+    await anim(50, () => {});
+  }
+  if (!hasMove()) await reshuffle();
+  return combo;
+}
+
+async function reshuffle(){
+  await anim(170, p => { forEachGem(g => { g.alpha = 1 - p; }); });
+  let attempts = 0;
+  do { fillBoard(); attempts++; } while (!hasMove() && attempts < 60);
+  forEachGem(g => { g.alpha = 0; g.scale = 0.4; });
+  await anim(240, p => {
+    const e = easeOutQuad(p);
+    forEachGem(g => { g.alpha = e; g.scale = 0.4 + 0.6 * e; });
+  });
+}
+
+function isAdjacent(a, b){
+  return Math.abs(a.r - b.r) + Math.abs(a.c - b.c) === 1;
+}
+
+async function trySwap(r1, c1, r2, c2){
+  if (busy || !playing) return;
+  busy = true;
+  selected = null;
+  const a = grid[r1][c1], b = grid[r2][c2];
+  if (!a || !b){ busy = false; return; }
+  const dc = c2 - c1, dr = r2 - r1;
+  await anim(150, p => {
+    const e = easeOutQuad(p);
+    a.ox = dc * e;  a.oy = dr * e;
+    b.ox = -dc * e; b.oy = -dr * e;
+  });
+  grid[r1][c1] = b; grid[r2][c2] = a;
+  a.ox = a.oy = 0; b.ox = b.oy = 0;
+  if (findMatches().size === 0){
+    await anim(150, p => {
+      const e = easeOutQuad(p);
+      b.ox = dc * e;  b.oy = dr * e;
+      a.ox = -dc * e; a.oy = -dr * e;
+    });
+    grid[r1][c1] = a; grid[r2][c2] = b;
+    a.ox = a.oy = 0; b.ox = b.oy = 0;
+    busy = false;
+    return;
+  }
+  moves--;
+  updateHUD();
+  await resolveBoard();
+  busy = false;
+  checkEnd();
+}
+
+/* ===================== БЕСКОНЕЧНЫЙ РЕЖИМ ===================== */
+function endlessConfig(round){
+  const types = round <= 10 ? 5 : 6;
+  const moves = Math.max(12, 25 - Math.floor((round - 1) / 3));
+  const target = 800 * round + 50 * round * (round - 1);
+  return { types, moves, target };
+}
+
+function startEndless(){
+  endlessMode = true;
+  endlessRound = 1;
+  score = 0;
+  selected = null;
+  busy = false;
+  playing = true;
+  overlay.classList.add('hidden');
+  const cfg = endlessConfig(1);
+  NUM_TYPES = cfg.types;
+  moves = cfg.moves;
+  target = cfg.target;
+  do { fillBoard(); } while (!hasMove());
+  updateHUD();
+}
+
+/* ===================== ИНТЕРФЕЙС ===================== */
+const uiLevel  = document.getElementById('uiLevel');
+const uiScore  = document.getElementById('uiScore');
+const uiTarget = document.getElementById('uiTarget');
+const uiMoves  = document.getElementById('uiMoves');
+const lblLevel = document.getElementById('lblLevel');
+const bar      = document.getElementById('bar');
+const overlay  = document.getElementById('overlay');
+const ovTitle  = document.getElementById('ovTitle');
+const ovText   = document.getElementById('ovText');
+const ovBtn    = document.getElementById('ovBtn');
+
+function updateHUD(){
+  if (endlessMode){
+    lblLevel.textContent = 'Раунд';
+    uiLevel.textContent  = '∞ ' + endlessRound;
+  } else {
+    lblLevel.textContent = 'Уровень';
+    uiLevel.textContent  = (levelIdx + 1) + '/' + LEVELS.length;
+  }
+  uiScore.textContent  = score;
+  uiTarget.textContent = target;
+  uiMoves.textContent  = Math.max(0, moves);
+  bar.style.width = Math.min(100, (score / target) * 100) + '%';
+}
+
+function showOverlay(title, text, btnText, cb){
+  ovTitle.textContent = title;
+  ovText.textContent  = text;
+  ovBtn.textContent   = btnText;
+  overlay.classList.remove('hidden');
+  ovBtn.onclick = () => {
+    overlay.classList.add('hidden');
+    cb();
+  };
+}
+
+function checkEnd(){
+  /* Бесконечный режим */
+  if (endlessMode){
+    while (score >= target){
+      endlessRound++;
+      const cfg = endlessConfig(endlessRound);
+      target = cfg.target;
+      moves = cfg.moves;
+      NUM_TYPES = cfg.types;
+    }
+    updateHUD();
+    if (moves <= 0){
+      playing = false;
+      if (score > endlessHighScore){
+        endlessHighScore = score;
+        saveState();
+      }
+      showOverlay(
+        'Игра окончена',
+        `Раунд: ${endlessRound}\nОчки: ${score}\nРекорд: ${endlessHighScore}`,
+        'Играть снова',
+        () => startEndless()
+      );
+    }
+    return;
+  }
+
+  /* Обычный режим */
+  if (score >= target){
+    playing = false;
+    const wasUnlocked = isEndlessUnlocked();
+    let coinReward = 0;
+    if (!completedLevels.has(levelIdx)) {
+      completedLevels.add(levelIdx);
+      coins += 50;
+      coinReward = 50;
+    }
+    const nowUnlocked = isEndlessUnlocked();
+    const isLast = levelIdx >= LEVELS.length - 1;
+
+    if (isLast){
+      currentLevel = 0;
+      saveState();
+      updateMenuCoins();
+      let msg = `Вы прошли все ${LEVELS.length} уровней!\nИтог: ${score} очков.`;
+      if (coinReward) msg += `\n+${coinReward} монет 💰`;
+      if (nowUnlocked && !wasUnlocked) msg += `\n\n∞ Бесконечный режим разблокирован!`;
+      showOverlay('Победа! 🏆', msg, 'Начать заново', () => startLevel(0));
+    } else {
+      currentLevel = levelIdx + 1;
+      saveState();
+      updateMenuCoins();
+      let msg = `Очки: ${score}. Осталось ходов: ${moves}.`;
+      if (coinReward) msg += `\n+${coinReward} монет 💰`;
+      if (nowUnlocked && !wasUnlocked) msg += `\n\n∞ Бесконечный режим разблокирован!`;
+      showOverlay('Уровень пройден! 🎉', msg, 'Следующий уровень →',
+        () => startLevel(currentLevel));
+    }
+  } else if (moves <= 0){
+    playing = false;
+    showOverlay(
+      'Ходы кончились 😢',
+      `Набрано ${score} из ${target}. Попробуйте ещё раз!`,
+      'Повторить уровень',
+      () => startLevel(levelIdx)
+    );
+  }
+}
+
+function startLevel(idx){
+  endlessMode = false;
+  levelIdx = idx;
+  const L = LEVELS[idx];
+  NUM_TYPES = L.types;
+  moves  = L.moves;
+  target = L.target;
+  score  = 0;
+  selected = null;
+  busy = false;
+  playing = true;
+  overlay.classList.add('hidden');
+  do { fillBoard(); } while (!hasMove());
+  updateHUD();
+}
+
+/* ===================== РЕНДЕР ИГРЫ ===================== */
+let renderActive = false;
+function draw(){
+  frameNow = performance.now();
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(10, 8, 25, 0.55)';
+  roundRect(0, 0, W, H, 18);
+  ctx.fill();
+  for (let r = 0; r < ROWS; r++){
+    for (let c = 0; c < COLS; c++){
+      ctx.fillStyle = ((r + c) % 2 === 0)
+        ? 'rgba(255,255,255,0.05)'
+        : 'rgba(255,255,255,0.02)';
+      roundRect(c * CELL + 3, r * CELL + 3, CELL - 6, CELL - 6, 11);
+      ctx.fill();
+    }
+  }
+  const size = CELL * 0.34;
+  for (let r = 0; r < ROWS; r++){
+    for (let c = 0; c < COLS; c++){
+      const g = grid[r][c];
+      if (!g) continue;
+      const cx = (c + g.ox) * CELL + CELL / 2;
+      const cy = (r + g.oy) * CELL + CELL / 2;
+      drawGem(cx, cy, size, g.type, g.scale, g.alpha);
+    }
+  }
+  if (selected && playing){
+    const pulse = 0.65 + 0.35 * Math.sin(performance.now() / 180);
+    ctx.save();
+    ctx.strokeStyle = `rgba(255,255,255,${pulse})`;
+    ctx.lineWidth = 3;
+    ctx.shadowColor = '#b78bff'; ctx.shadowBlur = 18;
+    roundRect(selected.c * CELL + 4, selected.r * CELL + 4, CELL - 8, CELL - 8, 13);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+function render(){
+  if (renderActive) draw();
+  requestAnimationFrame(render);
+}
+
+/* ===================== ВВОД ===================== */
+function getCell(evt){
+  const rect = canvas.getBoundingClientRect();
+  const x = (evt.clientX - rect.left) / rect.width  * W;
+  const y = (evt.clientY - rect.top)  / rect.height * H;
+  const c = Math.floor(x / CELL);
+  const r = Math.floor(y / CELL);
+  if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return null;
+  return { r, c };
+}
+let downCell = null;
+function handleSelect(cell){
+  if (!selected){ selected = cell; return; }
+  if (selected.r === cell.r && selected.c === cell.c){ selected = null; return; }
+  if (isAdjacent(selected, cell)){
+    const s = selected; selected = null;
+    trySwap(s.r, s.c, cell.r, cell.c);
+    return;
+  }
+  selected = cell;
+}
+canvas.addEventListener('pointerdown', e => {
+  if (busy || !playing || !renderActive) return;
+  const cell = getCell(e); if (!cell) return;
+  downCell = cell; handleSelect(cell);
+});
+canvas.addEventListener('pointermove', e => {
+  if (!downCell || busy || !playing) return;
+  const cell = getCell(e); if (!cell) return;
+  if ((cell.r !== downCell.r || cell.c !== downCell.c) && isAdjacent(downCell, cell)){
+    const s = downCell; downCell = null; selected = null;
+    trySwap(s.r, s.c, cell.r, cell.c);
+  }
+});
+canvas.addEventListener('pointerup', () => { downCell = null; });
+canvas.addEventListener('pointercancel', () => { downCell = null; });
+
+/* ===================== ПЕРЕХОДЫ ===================== */
+const menuScreen   = document.getElementById('menuScreen');
+const shopScreen   = document.getElementById('shopScreen');
+const gameScreen   = document.getElementById('gameScreen');
+const fade         = document.getElementById('fade');
+const playBtn      = document.getElementById('playBtn');
+const shopBtn      = document.getElementById('shopBtn');
+const endlessBtn   = document.getElementById('endlessBtn');
+const shopBackBtn  = document.getElementById('shopBackBtn');
+const toMenuBtn    = document.getElementById('toMenuBtn');
+const menuCoinsEl  = document.getElementById('menuCoins');
+const shopCoinsEl  = document.getElementById('shopCoins');
+const shopGridEl   = document.getElementById('shopGrid');
+const endlessRecord = document.getElementById('endlessRecord');
+const endlessHS     = document.getElementById('endlessHS');
+
+let transitioning = false;
+function transition(cb){
+  if (transitioning) return;
+  transitioning = true;
+  fade.classList.add('active');
+  setTimeout(() => {
+    cb();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      fade.classList.remove('active');
+      setTimeout(() => { transitioning = false; }, 500);
+    }));
+  }, 500);
+}
+
+function updateMenuCoins(){
+  menuCoinsEl.textContent = coins;
+  shopCoinsEl.textContent = coins;
+}
+
+function updateEndlessButton(){
+  const unlocked = isEndlessUnlocked();
+  if (unlocked){
+    endlessBtn.textContent = '∞ Бесконечный';
+    endlessBtn.classList.remove('locked');
+    endlessBtn.title = 'Бесконечный режим';
+    if (endlessHighScore > 0){
+      endlessRecord.style.display = '';
+      endlessHS.textContent = endlessHighScore;
+    } else {
+      endlessRecord.style.display = 'none';
+    }
+  } else {
+    endlessBtn.textContent = '🔒 Бесконечный';
+    endlessBtn.classList.add('locked');
+    endlessBtn.title = 'Пройдите все 40 уровней';
+    endlessRecord.style.display = 'none';
+  }
+}
+
+/* ===================== МАГАЗИН ===================== */
+function renderShop(){
+  shopGridEl.innerHTML = '';
+  for (const [id, skin] of Object.entries(SKINS)){
+    const owned = ownedSkins.includes(id);
+    const selected = selectedSkin === id;
+
+    const card = document.createElement('div');
+    card.className = 'skin-card' + (selected ? ' selected' : '');
+
+    const preview = document.createElement('div');
+    preview.className = 'skin-preview';
+    for (let i = 0; i < 6; i++){
+      const gem = document.createElement('div');
+      gem.className = 'skin-gem gem-' + i;
+      gem.style.setProperty('--color', skin.colors[i].color);
+      gem.style.setProperty('--light', skin.colors[i].light);
+      gem.style.setProperty('--glow', skin.colors[i].glow);
+      preview.appendChild(gem);
+    }
+    card.appendChild(preview);
+
+    const name = document.createElement('div');
+    name.className = 'skin-name';
+    name.textContent = skin.name;
+    card.appendChild(name);
+
+    if (skin.desc){
+      const desc = document.createElement('div');
+      desc.className = 'skin-desc';
+      desc.textContent = skin.desc;
+      card.appendChild(desc);
+    }
+
+    const price = document.createElement('div');
+    price.className = 'skin-price';
+    if (selected) price.textContent = '✓ Выбран';
+    else if (owned) price.textContent = 'Куплено';
+    else if (skin.price === 0) price.textContent = 'Бесплатно';
+    else price.textContent = `💰 ${skin.price}`;
+    card.appendChild(price);
+
+    const btn = document.createElement('button');
+    btn.className = 'skin-btn';
+    if (selected){
+      btn.textContent = 'Выбран'; btn.disabled = true;
+    } else if (owned || skin.price === 0){
+      btn.textContent = 'Выбрать';
+      btn.onclick = () => { selectSkin(id); };
+    } else if (coins >= skin.price){
+      btn.textContent = 'Купить';
+      btn.onclick = () => { buySkin(id); };
+    } else {
+      btn.textContent = 'Мало монет'; btn.disabled = true;
+    }
+    card.appendChild(btn);
+    shopGridEl.appendChild(card);
+  }
+  updateMenuCoins();
+}
+
+function buySkin(id){
+  const skin = SKINS[id];
+  if (!skin || ownedSkins.includes(id)) return;
+  if (coins < skin.price) return;
+  coins -= skin.price;
+  ownedSkins.push(id);
+  saveState();
+  selectSkin(id);
+}
+
+function selectSkin(id){
+  if (!SKINS[id]) return;
+  selectedSkin = id;
+  GEM_TYPES = SKINS[id].colors;
+  saveState();
+  renderShop();
+}
+
+/* ===================== КНОПКИ ===================== */
+playBtn.onclick = () => {
+  if (transitioning) return;
+  transition(() => {
+    menuScreen.classList.add('hidden');
+    shopScreen.classList.add('hidden');
+    gameScreen.classList.remove('hidden');
+    renderActive = true;
+    GEM_TYPES = SKINS[selectedSkin].colors;
+    startLevel(currentLevel);
+    draw();
+  });
+};
+
+shopBtn.onclick = () => {
+  if (transitioning) return;
+  transition(() => {
+    menuScreen.classList.add('hidden');
+    shopScreen.classList.remove('hidden');
+    renderShop();
+  });
+};
+
+endlessBtn.onclick = () => {
+  if (!isEndlessUnlocked()){
+    endlessBtn.classList.add('shake');
+    setTimeout(() => endlessBtn.classList.remove('shake'), 500);
+    return;
+  }
+  if (transitioning) return;
+  transition(() => {
+    menuScreen.classList.add('hidden');
+    shopScreen.classList.add('hidden');
+    gameScreen.classList.remove('hidden');
+    renderActive = true;
+    GEM_TYPES = SKINS[selectedSkin].colors;
+    startEndless();
+    draw();
+  });
+};
+
+shopBackBtn.onclick = () => {
+  if (transitioning) return;
+  transition(() => {
+    shopScreen.classList.add('hidden');
+    menuScreen.classList.remove('hidden');
+    updateMenuCoins();
+    updateEndlessButton();
+  });
+};
+
+toMenuBtn.onclick = () => {
+  if (transitioning || busy) return;
+  transition(() => {
+    playing = false; busy = false; selected = null;
+    endlessMode = false;
+    overlay.classList.add('hidden');
+    renderActive = false;
+    gameScreen.classList.add('hidden');
+    menuScreen.classList.remove('hidden');
+    updateMenuCoins();
+    updateEndlessButton();
+  });
+};
+
+/* ===================== ЗАПУСК ===================== */
+updateMenuCoins();
+updateEndlessButton();
+requestAnimationFrame(render);
+</script>
+</body>
+</html>
